@@ -113,10 +113,10 @@ h3{font:800 20px/1.5 var(--disp)}
   .wall{grid-template-columns:repeat(4,1fr)}.wall li:last-child:nth-child(odd){grid-column:auto;width:auto}
   #player video{height:92svh}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::after{animation:none!important}}
-/* short phones: both buttons stay clear of the bottom bar on the first screen */
-@media (orientation:portrait) and (max-height:720px){
-  #home{padding-top:10px}h1{font-size:min(12.5vw,46px)}:lang(en) h1{font-size:min(11vw,42px)}
-  .role{margin-top:6px;font-size:17px}.tags{margin-top:4px;font-size:13px}.stage{height:138px;margin-top:2px}#home .btn{min-height:46px;margin-top:9px}}
+/* short phones: both buttons stay clear of the bottom bar on the first screen. Decided once per screen width (phone.js),
+   so a browser bar sliding in or out in the middle of a scroll never rearranges the page */
+.short #home{padding-top:10px}.short h1{font-size:min(12.5vw,46px)}.short:lang(en) h1{font-size:min(11vw,42px)}
+.short .role{margin-top:6px;font-size:17px}.short .tags{margin-top:4px;font-size:13px}.short .stage{height:138px;margin-top:2px}.short #home .btn{min-height:46px;margin-top:9px}
 /* phone on its side: name, role and both buttons fit beside him, with the bar out of the way */
 @media (orientation:landscape) and (max-height:560px){
   #top{padding-block:4px}.ic{width:38px;height:38px}.sig .logo{width:34px;height:40px}
@@ -143,7 +143,7 @@ h3{font:800 20px/1.5 var(--disp)}
 @keyframes float{50%{transform:translateY(-26px) rotate(14deg) scale(1.15);opacity:.6}}
 :root[data-th=light] .beam{background:linear-gradient(rgba(216,80,60,.13),rgba(216,80,60,0) 85%)}
 :root[data-th=light] .bit{fill:var(--red);stroke:var(--red)}:root[data-th=light] .bit.clap{fill:none;stroke:currentColor}
-.lock #bg *{animation-play-state:paused}
+.lock #bg *,#bg.still *{animation-play-state:paused}
 
 /* NAME FACE, PREVIEW ONLY: see the note in style.css */
 @font-face{font-family:"NameFace";src:local("Meila Arabic DEMO Solid"),local("MeilaArabicDEMO-Solid")}
@@ -514,6 +514,11 @@ function words(){
 $('#lang').addEventListener('click',()=>{L=L==='ar'?'en':'ar';try{localStorage.setItem('ae-lang',L)}catch{}words()});
 $('#theme').addEventListener('click',()=>{const t=root.dataset.th==='dark'?'light':'dark';root.dataset.th=t;try{localStorage.setItem('ae-theme',t)}catch{}});
 
+/* ---- while a finger is moving the page, the page is all the phone has to draw ---- */
+const bg=$('#bg');let moving=false,rest=0;
+addEventListener('scroll',()=>{if(!moving){moving=true;bg.classList.add('still')}clearTimeout(rest);rest=setTimeout(()=>{moving=false;bg.classList.remove('still')},160)},{passive:true});
+let wide=0;const size=()=>{if(innerWidth===wide)return;wide=innerWidth;root.classList.toggle('short',innerHeight>innerWidth&&innerHeight<=720)};size();addEventListener('resize',size);
+
 /* ---- him: he only ever stands on his own floor line, and acts when he is on screen ---- */
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ORDER=['wave','like','laugh','wink'];
@@ -533,7 +538,7 @@ function draw(h,t){
 let last=0,clock=0,raf=0;
 function step(now){
   raf=0;const live=who.filter(h=>h.on);if(!live.length||document.hidden)return;
-  if(now-last>=31){const dt=Math.min(.1,(now-(last||now))/1000);last=now;clock+=dt;
+  if(!moving&&now-last>=31){const dt=Math.min(.1,(now-(last||now))/1000);last=now;clock+=dt;
     for(const h of live){if(h.act){h.at+=dt;if(h.at>=(HERO.LEN[h.act]||2))h.act=''}else if((h.next-=dt)<0)play(h,ORDER[h.n++%ORDER.length]);draw(h,clock)}}
   raf=requestAnimationFrame(step)}
 const run=()=>{if(calm){who.forEach(h=>draw(h,0));return}if(!raf){last=0;raf=requestAnimationFrame(step)}};
